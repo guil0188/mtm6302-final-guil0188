@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamPlanner</title>
+  <link rel="stylesheet" href="style/main.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell brand">
+      <span class="brand-icon" aria-hidden="true">▶</span>
+      <div>
+        <h1>Stream<span>Planner</span></h1>
+        <p>Plan and organize your content ideas.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell workspace">
+    <section class="panel" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add New Idea</h2>
+
+      <form id="idea-form">
+        <div class="field">
+          <label for="idea-title">Title</label>
+          <input
+            id="idea-title"
+            name="title"
+            type="text"
+            placeholder="e.g. Rocket League stream"
+            maxlength="100"
+            aria-describedby="title-hint title-error"
+            required
+          >
+          <small id="title-hint">Up to 100 characters</small>
+          <p id="title-error" class="field-error" hidden>
+            Enter a title with at least one non-space character.
+          </p>
+        </div>
+
+        <div class="field">
+          <label for="idea-category">Category</label>
+          <select
+            id="idea-category"
+            name="category"
+            aria-describedby="category-error"
+            required
+          >
+            <option value="">Select a category</option>
+            <option>Gaming</option>
+            <option>Reactions</option>
+            <option>Just Chatting</option>
+          </select>
+          <p id="category-error" class="field-error" hidden>
+            Select a category.
+          </p>
+        </div>
+
+        <button class="primary" type="submit">
+          <span aria-hidden="true">+</span> Add Idea
+        </button>
+        <p id="form-feedback" class="feedback success" role="status" hidden>
+          Idea added.
+        </p>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="ideas-heading">
+      <div class="collection-heading">
+        <h2 id="ideas-heading">Your Ideas</h2>
+        <button id="clear-all" class="danger" type="button">Clear All</button>
+      </div>
+
+      <div class="filter-bar">
+        <label for="category-filter">Filter by category</label>
+        <select id="category-filter" name="filter">
+          <option>All</option>
+          <option>Gaming</option>
+          <option>Reactions</option>
+          <option>Just Chatting</option>
+        </select>
+      </div>
+
+      <p id="list-feedback" class="feedback" role="status" hidden></p>
+      <p id="storage-error" class="feedback error" role="alert" hidden>
+        Changes could not be saved. Your existing ideas are still visible.
+      </p>
+      <p id="empty-state" class="empty-state" role="status" hidden>
+        No ideas yet. Add your first idea.
+      </p>
+
+      <ul id="ideas-list" class="idea-list">
+        <li class="idea" data-id="1">
+          <div class="idea-description">
+            <h3>Rocket League stream</h3>
+            <p>Gaming</p>
+          </div>
+          <span class="status planned">Planned</span>
+          <div class="idea-actions">
+            <button type="button" data-action="status"
+              aria-label="Mark Completed: Rocket League stream">Mark Completed</button>
+            <button class="danger" type="button" data-action="delete"
+              aria-label="Delete: Rocket League stream">Delete</button>
+          </div>
+        </li>
+
+        <li class="idea" data-id="2">
+          <div class="idea-description">
+            <h3>React to sports clips</h3>
+            <p>Reactions</p>
+          </div>
+          <span class="status completed">Completed</span>
+          <div class="idea-actions">
+            <button type="button" data-action="status"
+              aria-label="Mark Planned: React to sports clips">Mark Planned</button>
+            <button class="danger" type="button" data-action="delete"
+              aria-label="Delete: React to sports clips">Delete</button>
+          </div>
+        </li>
+
+        <li class="idea" data-id="3">
+          <div class="idea-description">
+            <h3>Talk about clouds</h3>
+            <p>Just Chatting</p>
+          </div>
+          <span class="status planned">Planned</span>
+          <div class="idea-actions">
+            <button type="button" data-action="status"
+              aria-label="Mark Completed: Talk about clouds">Mark Completed</button>
+            <button class="danger" type="button" data-action="delete"
+              aria-label="Delete: Talk about clouds">Delete</button>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title"
+    aria-describedby="confirm-description">
+    <form method="dialog">
+      <h2 id="confirm-title">Delete idea?</h2>
+      <p id="confirm-description">This will remove the idea from your list.</p>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" autofocus>Cancel</button>
+        <button id="confirm-delete" class="danger" type="submit" value="confirm">
+          Delete
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="java.js"></script>
+</body>
+</html>
