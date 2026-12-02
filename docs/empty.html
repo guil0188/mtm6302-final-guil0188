@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StreamPlanner | Empty preview</title>
+  <link rel="stylesheet" href="../style/main.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <div class="brand-mark" aria-hidden="true"><span></span></div>
+      <div>
+        <h1>Stream<span>Planner</span></h1>
+        <p>Plan and organize your content ideas.</p>
+      </div>
+    </div>
+  </header>
+  <main class="shell workspace">
+    <section class="panel composer" aria-labelledby="add-heading">
+      <h2 id="add-heading">Add New Idea</h2>
+      <form id="idea-form">
+        <div class="field">
+          <label for="idea-title">Title</label>
+          <input id="idea-title" name="title" placeholder="e.g. Rocket League stream" required maxlength="100" aria-describedby="title-hint title-error">
+          <small id="title-hint">Up to 100 characters</small>
+          <p id="title-error" class="field-error" hidden>Enter a title with at least one non-space character.</p>
+        </div>
+        <div class="field">
+          <label for="idea-category">Category</label>
+          <select id="idea-category" name="category" required aria-describedby="category-error">
+            <option value="">Select a category</option><option>Gaming</option><option>Reactions</option><option>Just Chatting</option>
+          </select>
+          <p id="category-error" class="field-error" hidden>Select a category.</p>
+        </div>
+        <button class="primary" type="submit"><span aria-hidden="true">+</span> Add Idea</button>
+        <div id="form-feedback" class="feedback success" role="status" hidden></div>
+      </form>
+    </section>
+    <section class="panel collection" aria-labelledby="ideas-heading">
+      <div class="collection-heading">
+        <h2 id="ideas-heading">Your Ideas</h2>
+        <button id="clear-all" class="danger" type="button" disabled>Clear All</button>
+      </div>
+      <div class="filter-bar">
+        <label for="category-filter">Filter by category</label>
+        <select id="category-filter" name="filter">
+          <option>All</option><option>Gaming</option><option>Reactions</option><option>Just Chatting</option>
+        </select>
+      </div>
+      <div id="list-feedback" class="feedback" role="status" hidden></div>
+      <div id="storage-error" class="feedback error" role="alert" hidden></div>
+      <p id="empty-state" class="empty-state" role="status">No ideas yet. Add your first idea.</p>
+      <ul id="ideas-list" class="idea-list" hidden>
+        
+      </ul>
+    </section>
+  </main>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description">
+    <form method="dialog">
+      <h2 id="confirm-title">Delete idea?</h2>
+      <p id="confirm-description">This will remove the idea from your list.</p>
+      <div class="dialog-actions">
+        <button type="submit" class="secondary" value="cancel" autofocus>Cancel</button>
+        <button id="confirm-delete" type="submit" class="danger" value="confirm">Delete</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="../java.js"></script>
+</body>
+</html>
