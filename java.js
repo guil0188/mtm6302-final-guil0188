@@ -1,87 +1,176 @@
-// Milestone 3 JavaScript plan
-// The HTML shows sample ideas and prepared states.
-// All application behavior described below is planned for the final submission.
+const key = 'mtm6302-streamplanner';
+const get = id => document.getElementById(id);
+const form = get('idea-form');
+const title = get('idea-title');
+const category = get('idea-category');
+const categories = Array.from(category.options, option => option.value).slice(1);
+const filter = get('category-filter');
+const list = get('ideas-list');
+const template = get('row');
+const dialog = get('confirm-dialog');
+const clear = get('clear-all');
+let damaged = false;
+let ideas = loadIdeas();
+let pendingId = null;
 
-// 1. Application data
-// Store ideas in an array. Each idea has a numeric ID, title, category and status.
-// Example: { id: 1, title: "Rocket League stream", category: "Gaming", status: "Planned" }
-// Valid categories are Gaming, Reactions and Just Chatting.
-// Valid statuses are Planned and Completed. New ideas start as Planned.
-// Keep the current category filter in memory. Its default is All.
-// Use a unique ID for each idea so duplicate titles can be added.
-// Keep a nextId variable that starts one above the largest restored ID.
-// Store only the ideas array under the Local Storage key mtm6302-streamplanner.
+function message(id, text = '', type = 'success') {
+  const box = get(id);
+  box.className = 'feedback ' + type;
+  box.hidden = !text;
+  box.textContent = text;
+}
 
-// 2. DOM references and event listeners
-// Select #idea-form, #idea-title, #idea-category, #title-error, #category-error,
-// #category-filter, #ideas-list, #clear-all, #empty-state, #form-feedback,
-// #list-feedback, #storage-error and #confirm-dialog.
-// Call addIdea on form submit. Enable custom validation by setting form.noValidate
-// when the handler is ready. Clear each field's error when the user edits it.
-// Call filterIdeas and showIdeas when the category filter changes.
-// Listen for clicks on #ideas-list. Find the closest button with data-action,
-// read the numeric ID from its parent li[data-id], then call changeStatus or deleteIdea.
-// Call clearAll when Clear All is clicked. Use the dialog's close event to
-// process the pending delete or clear action only when its returnValue is "confirm".
+function resetFeedback() {
+  message('form-feedback');
+  message('list-feedback');
+}
 
-// 3. Startup, saving and feedback
-// loadIdeas reads the storage key and returns [] when there is no saved value.
-// Parse saved JSON in try/catch. Verify it is an array of idea objects with unique
-// positive integer IDs, valid titles, valid categories and valid statuses.
-// If storage cannot be read or parsed, show a storage warning. Block mutations
-// for that session to avoid overwriting data the app could not load.
-// Reset the form and filter, calculate nextId and call showIdeas. This replaces
-// the sample cards with the restored ideas or the first-visit empty state.
-// saveIdeas(nextIdeas) uses JSON.stringify and localStorage.setItem in try/catch.
-// If a write fails, show #storage-error and keep the existing list and form input.
-// Assign the new ideas array only after the save succeeds.
-// showMessage sets textContent, applies the success or error class and unhides
-// the relevant feedback region. Clear stale feedback as new actions begin.
+function loadIdeas() {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === null) return [];
+    const rows = JSON.parse(saved);
+    const valid = Array.isArray(rows) && rows.every(item =>
+      item && Number.isSafeInteger(item.id) && item.id > 0 &&
+      typeof item.title === 'string' && item.title.trim() && item.title.length <= 100 &&
+      categories.includes(item.category) && ['Planned', 'Completed'].includes(item.status)
+    );
+    if (!valid || new Set(rows.map(item => item.id)).size !== rows.length) {
+      throw new Error('Invalid list');
+    }
+    return rows;
+  } catch {
+    damaged = true;
+    message('storage-error', 'Cannot read saved ideas. Enable browser storage and reload, or use Clear All to discard saved data.', 'error');
+    return [];
+  }
+}
 
-// 4. Rendering and filtering (F2)
-// filterIdeas returns all ideas for All or uses Array.filter for an exact
-// category match. Reset an unexpected filter value to All.
-// showIdeas builds cards using createElement and textContent for user-entered
-// titles. Include the title, category, status, action labels and data-id.
-// Show "Mark Completed" for Planned ideas and "Mark Planned" for Completed ideas.
-// When the entire list is empty, display "No ideas yet. Add your first idea."
-// When there are ideas but the chosen category has no results, display
-// "No ideas in this category." Hide the list in either empty state.
-// Disable Clear All only when the full list is empty, or when startup could
-// not read saved data. Changing the filter never changes the stored ideas.
+// Update the screen only after the browser accepts the change.
+function saveIdeas(next) {
+  try {
+    if (next.length) localStorage.setItem(key, JSON.stringify(next));
+    else localStorage.removeItem(key);
+  } catch {
+    message('storage-error', 'Could not save. Allow browser storage or free up space and try again.', 'error');
+    return false;
+  }
+  damaged = false;
+  message('storage-error');
+  ideas = next;
+  return true;
+}
 
-// 5. Add an idea (F1)
-// Prevent the form submission from reloading the page.
-// Read the raw title, trim whitespace and read the selected category.
-// Reject titles with no non-space characters or raw titles over 100 characters.
-// Reject category values outside the list of valid categories.
-// Show the relevant inline message, set aria-invalid and focus the first
-// invalid control. Preserve the form fields and list on an invalid submission.
-// Build a Planned idea with nextId and append it to a copy of the ideas array.
-// Save the new array. On success, assign it, advance nextId, reset the form,
-// reset the category filter to All, render the list and announce "Idea added."
-// If the user submits again with the empty form, validation prevents another entry.
+function createRow(idea) {
+  const row = template.content.firstElementChild.cloneNode(true);
+  row.dataset.id = idea.id;
+  row.querySelector('h3').textContent = idea.title;
+  row.querySelector('p').textContent = idea.category;
+  const badge = row.querySelector('.status');
+  badge.textContent = idea.status;
+  badge.className = 'status ' + idea.status.toLowerCase();
+  row.querySelector('button').textContent = idea.status === 'Planned' ? 'Mark Completed' : 'Mark Planned';
+  for (const button of row.querySelectorAll('button')) {
+    button.setAttribute('aria-label', button.textContent + ' ' + idea.title + ' (' + idea.category + ')');
+  }
+  return row;
+}
 
-// 6. Change status (F3)
-// Find the idea by its ID. If the ID is missing, show "Idea not found."
-// Create a new array with that idea's status toggled. Save it, then replace
-// the old array and render with the current filter.
-// Restore focus to the updated button and announce the new status.
+function showIdeas() {
+  const visible = ideas.filter(item => filter.value === 'All' || item.category === filter.value);
+  list.replaceChildren(...visible.map(createRow));
+  list.hidden = !visible.length;
+  get('empty-state').hidden = damaged || visible.length > 0;
+  get('empty-state').textContent = ideas.length ? 'No ideas in this category.' : 'No ideas yet. Add your first idea.';
+  const done = ideas.filter(item => item.status === 'Completed').length;
+  get('counts').textContent = damaged ? '' : 'All ideas · ' + (ideas.length - done) + ' planned · ' + done + ' completed';
+  clear.disabled = !ideas.length && !damaged;
+  form.querySelector('button').disabled = damaged;
+}
 
-// 7. Delete or clear (F4)
-// For Delete, verify the ID and open the confirmation dialog with the idea title.
-// For Clear All, open the same dialog with a message that all ideas will be
-// removed, including ideas hidden by the current filter.
-// Store the pending action and invoking button. Reset returnValue before
-// opening the dialog and focus Cancel. Escape and Cancel leave data as it is.
-// Recheck the ID on confirmation. Filter that ID out of the array and save.
-// After a successful save, render, announce "Idea deleted." and move focus to
-// the next available idea action or the filter when there are no results.
-// For Clear All, call localStorage.removeItem for this project's key in try/catch.
-// On success, empty the array, reset the filter to All, call showIdeas, announce
-// "All ideas cleared." and move focus to the filter.
-// On a storage failure, preserve the current list and show the storage error.
+function fieldError(field, id, text) {
+  field.setAttribute('aria-invalid', Boolean(text));
+  get(id).hidden = !text;
+  get(id).textContent = text;
+}
 
-// 8. External data
-// All data comes from the user and the predefined categories.
-// The application does not need an API or loading state.
+function addIdea(event) {
+  event.preventDefault();
+  resetFeedback();
+  if (damaged) return;
+  const name = title.value.trim();
+  let error = '';
+  if (!name) error = 'Enter a title with at least one non-space character.';
+  else if (title.value.length > 100) error = 'Shorten your title to 100 characters or fewer.';
+  const missing = !categories.includes(category.value);
+  fieldError(title, 'title-error', error);
+  fieldError(category, 'category-error', missing ? 'Select a category.' : '');
+  if (error || missing) {
+    (error ? title : category).focus();
+    return;
+  }
+  const id = ideas.reduce((max, item) => Math.max(max, item.id), 0) + 1;
+  const idea = { id, title: name, category: category.value, status: 'Planned' };
+  if (!saveIdeas([...ideas, idea])) return;
+  form.reset();
+  filter.value = 'All';
+  showIdeas();
+  message('form-feedback', 'Idea added.');
+  title.focus();
+}
+
+function changeStatus(idea) {
+  const status = idea.status === 'Planned' ? 'Completed' : 'Planned';
+  const updated = ideas.map(item => item.id === idea.id ? { ...item, status } : item);
+  if (!saveIdeas(updated)) return;
+  showIdeas();
+  list.querySelector('[data-id="' + idea.id + '"] button').focus();
+  message('list-feedback', 'Idea marked ' + status.toLowerCase() + '.');
+}
+
+function confirmRemoval(idea) {
+  resetFeedback();
+  pendingId = idea ? idea.id : null;
+  get('confirm-title').textContent = idea ? 'Delete idea?' : 'Clear all ideas?';
+  get('confirm-description').textContent = idea ? 'Remove “' + idea.title + '” from your list?' :
+    'This permanently removes all saved ideas, including those hidden by a filter.';
+  get('confirm-delete').textContent = idea ? 'Delete' : 'Clear All';
+  dialog.returnValue = '';
+  dialog.showModal();
+}
+
+function finishRemoval() {
+  if (dialog.returnValue !== 'confirm') return;
+  const all = pendingId === null;
+  const next = all ? [] : ideas.filter(item => item.id !== pendingId);
+  if (!all && next.length === ideas.length) return message('list-feedback', 'Idea not found', 'error');
+  if (!saveIdeas(next)) return;
+  if (all) filter.value = 'All';
+  showIdeas();
+  message('list-feedback', all ? 'All ideas cleared.' : 'Idea deleted.');
+  (list.querySelector('button') || filter).focus();
+}
+
+form.noValidate = true;
+form.addEventListener('submit', addIdea);
+title.addEventListener('input', () => fieldError(title, 'title-error', ''));
+category.addEventListener('change', () => fieldError(category, 'category-error', ''));
+filter.addEventListener('change', () => {
+  resetFeedback();
+  showIdeas();
+});
+list.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  resetFeedback();
+  const id = Number(button.closest('li').dataset.id);
+  const idea = ideas.find(item => item.id === id);
+  if (!idea) return message('list-feedback', 'Idea not found', 'error');
+  if (button.dataset.action === 'status') changeStatus(idea);
+  else confirmRemoval(idea);
+});
+clear.addEventListener('click', () => confirmRemoval(null));
+dialog.addEventListener('close', finishRemoval);
+form.reset();
+filter.value = 'All';
+showIdeas();
